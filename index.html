@@ -2162,7 +2162,7 @@ section.pl-box h4 svg{width:17px;height:17px;stroke:var(--sec);fill:none;stroke-
 #plPrint{display:none}
 body.pl-printing #plPrint{display:block;position:fixed;inset:0;z-index:600;overflow:auto;background:#E9ECE6;color:#111}
 .pp-bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#14200F;color:#fff;z-index:2}
-.pp-bar button{min-height:40px;padding:0 14px;border-radius:10px;border:0;background:#8CD23C;color:#14200F;font:800 14px var(--body);cursor:pointer}
+.pp-bar button{min-height:40px;padding:0 14px;border-radius:10px;border:0;background:#8CD23C;color:#14200F;font:800 14px var(--body);cursor:pointer}.pp-bar button:disabled{opacity:.6;cursor:wait}@media screen{#plPrint .pp-pg{zoom:var(--ppz,1)}}
 .pp-pg{width:281mm;max-width:none;margin:12px auto;background:#fff;padding:6mm;box-sizing:border-box;font:9pt/1.28 Arial,Helvetica,sans-serif;color:#111}
 .pp-h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #2F6A12;padding-bottom:1.5mm;margin-bottom:2.5mm}
 .pp-h b{display:block;font-size:13pt;color:#2F6A12}.pp-h span{font-size:9pt;color:#444}
@@ -7295,16 +7295,17 @@ function sheet(pre,sn){var P=parts(pre||{}),cn=sn&&sn.cn?sn.cn.split(" · ").map
  return{html:pages(P,"rcPpMap","rcPpGrid","rcPpCn",cn),fit:fitP2}}
 function printPlan(){if(!shape||!map)return;var sh=$("plPrint");if(!sh){sh=document.createElement("div");sh.id="plPrint";document.body.appendChild(sh)}
  var P=parts({});
- sh.innerHTML='<div class="pp-bar"><b>Prévia · A4 paisagem</b><span class="pp-bb"><button type="button" id="pp-pr">Imprimir</button><button type="button" id="pp-x">Fechar</button></span><p class="pp-ios" id="ppIos" hidden><b>Toque em Imprimir</b> quando o mapa aparecer. Se a janela não abrir, use <b>Compartilhar › Imprimir</b> no Safari. Para PDF, use “Salvar em Arquivos”.</p></div>'+
+ sh.innerHTML='<div class="pp-bar"><b>Prévia · A4 paisagem</b><span class="pp-bb"><button type="button" id="pp-pr" disabled>Preparando o mapa…</button><button type="button" id="pp-x">Fechar</button></span><p class="pp-ios" id="ppIos" hidden><b>Toque em Imprimir / salvar PDF</b> quando o mapa aparecer. Se a janela não abrir, use <b>Compartilhar › Imprimir</b> no Safari. Para PDF, use “Salvar em Arquivos”.</p></div>'+
   pages(P,"ppMap","ppGrid","ppCn","");fitP2(sh.querySelector(".pp-p2"));
  var el=$("c2-map-m"),home=el.parentNode,nx=el.nextSibling,c0=map.getCenter(),z0=map.getZoom(),done=false,fired=false;var t0=document.title;var ps=document.createElement("style");ps.id="ppPage";ps.textContent="@page{size:A4 landscape;margin:8mm}";document.head.appendChild(ps);
  $("ppMap").appendChild(el);document.body.classList.add("pl-printing");map.invalidateSize();map.fitBounds(shape.getBounds(),{padding:[28,28],maxZoom:17});
- function back(){if(done)return;done=true;if(el.parentNode!==home)home.insertBefore(el,nx);document.body.classList.remove("pl-printing","pp-isios");sh.innerHTML="";document.title=t0;var ps=$("ppPage");if(ps)ps.remove();map.invalidateSize();map.setView(c0,z0,{animate:false});try{$("pl-print").focus()}catch(e){}}
+ function fitW(){var pg=sh.querySelector(".pp-pg");if(!pg)return;sh.style.removeProperty("--ppz");var z=Math.min(1,(sh.clientWidth-16)/pg.offsetWidth);if(z<1)sh.style.setProperty("--ppz",z.toFixed(3))}
+ function back(){window.removeEventListener("resize",fitW);sh.style.removeProperty("--ppz");if(done)return;done=true;if(el.parentNode!==home)home.insertBefore(el,nx);document.body.classList.remove("pl-printing","pp-isios");sh.innerHTML="";document.title=t0;var ps=$("ppPage");if(ps)ps.remove();map.invalidateSize();map.setView(c0,z0,{animate:false});try{$("pl-print").focus()}catch(e){}}
  $("pp-x").onclick=back;
  function grid(){var g=$("ppGrid")||document.createElement("div"),C="ABCDEFGH",h="";for(var i=0;i<8;i++)h+='<span class="gc" style="left:'+(i*12.5+6.25)+'%">'+C[i]+'</span>';for(var j=0;j<6;j++)h+='<span class="gr" style="top:'+(j*100/6+100/12)+'%">'+(j+1)+'</span>';g.innerHTML=h;var b=map.getBounds();$("ppCn").innerHTML="<span>Canto NO: "+dms(b.getNorth(),"N","S")+" "+dms(b.getWest(),"E","W")+"</span><span>Canto SE: "+dms(b.getSouth(),"N","S")+" "+dms(b.getEast(),"E","W")+"</span>"}
  function snap(){var o=toNode(el);if(o.warn){var nn=$("ppCn");if(nn)nn.insertAdjacentHTML("beforeend","<span>"+o.warn+"</span>")}var bx=$("ppMap");bx.innerHTML="";bx.appendChild(o.node);home.insertBefore(el,nx);map.invalidateSize()}
  var IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);function pr(){try{window.print()}catch(e){}}
- function go(){if(fired)return;fired=true;grid();snap();document.title="Planejamento da área de voo";hint.textContent="";$("pp-pr").onclick=pr;if(IOS){document.body.classList.add("pp-isios");$("ppIos").hidden=false;try{$("pp-pr").focus()}catch(e){}}else{window.addEventListener("afterprint",function(){setTimeout(back,300)},{once:true});pr()}}
+ function go(){if(fired)return;fired=true;grid();snap();document.title="Planejamento da área de voo";hint.textContent="";fitW();window.addEventListener("resize",fitW);var pb=$("pp-pr");pb.disabled=false;pb.textContent="Imprimir / salvar PDF";pb.onclick=pr;if(IOS){document.body.classList.add("pp-isios");$("ppIos").hidden=false}try{pb.focus()}catch(e){}}
  hint.textContent="Preparando a impressão…";if(cur){cur.once("load",function(){setTimeout(go,400)})}setTimeout(go,6000)}
 $("pl-print").onclick=printPlan;
 cp.onclick=function(){try{navigator.clipboard.writeText(txt).then(function(){hint.textContent="Dados copiados."},function(){hint.textContent="Não deu para copiar: anote os dados."})}catch(e){hint.textContent="Não deu para copiar: anote os dados."}};
